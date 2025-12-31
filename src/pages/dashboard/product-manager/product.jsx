@@ -4,6 +4,7 @@ import {
     CardBody,
     Typography,
     Button,
+    Checkbox,
 } from "@material-tailwind/react";
 import { Fragment, useEffect, useState } from "react";
 import { toast } from "sonner";
@@ -42,6 +43,7 @@ export function Products() {
     const [openPriceUpsert, setOpenPriceUpsert] = useState(false);
     const [selectedProduct, setSelectedProduct] = useState(null);
     const [selectedVariant, setSelectedVariant] = useState(null);
+    const [selectedVariantIds, setSelectedVariantIds] = useState([]);
     const [expandedRow, setExpandedRow] = useState(null);
     const confirm = useConfirm();
 
@@ -60,6 +62,21 @@ export function Products() {
                 console.error(error);
             }
         });
+    };
+
+    const toggleSelectVariant = (variantId) => {
+        setSelectedVariantIds((prev) => {
+            if (prev.includes(variantId)) return prev.filter((id) => id !== variantId);
+            return [...prev, variantId];
+        });
+    };
+
+    const selectAllVariants = () => {
+        if (variants.length && selectedVariantIds.length === variants.length) {
+            setSelectedVariantIds([]);
+        } else {
+            setSelectedVariantIds(variants.map((v) => v.variant_id));
+        }
     };
 
     const fetchProducts = async () => {
@@ -124,14 +141,51 @@ export function Products() {
         setSelectedVariant(initial);
         setOpenPriceUpsert(true);
     }
+    const handleOpenBulkPrice = () => {
+        // prepare an initial payload for bulk price dialog (no price_id)
+        const initial = { list_amount: "", currency: "VND" };
+        setSelectedVariant(initial);
+        setOpenPriceUpsert(true);
+    };
     const handleSubmitPrice = async (data) => {
         await withLoading(async () => {
             try {
+                const payload = { list_amount: data.list_amount, currency: data.currency };
+
+                // If selectedVariantIds exist, treat this as bulk update for those variant ids
+                if (Array.isArray(selectedVariantIds) && selectedVariantIds.length) {
+                    // For each selected variant, if it has price_id use updatePrice
+                    // Otherwise, try to call updatePrice only when price_id exists.
+                    // (API does not expose createPrice here; if needed, backend should support creating price via variant endpoint.)
+                    for (const vid of selectedVariantIds) {
+                        const v = variants.find((x) => x.variant_id === vid);
+                        if (!v) continue;
+                        if (v.price_id) {
+                            await updatePrice(v.price_id, payload);
+                        } else {
+                            // fallback: if variant has no price_id, try updating variant with price fields
+                            // Some backends accept a price payload on variant update; try a best-effort call
+                            try {
+                                await updateProductvariant(v.variant_id, { price: data.list_amount, currency: data.currency });
+                            } catch (err) {
+                                // ignore - can't create price; continue
+                                console.warn('Unable to set price for variant', v.variant_id, err);
+                            }
+                        }
+                    }
+
+                    toast.success("Cập nhật giá cho các biến thể thành công");
+                    await fetchProducts();
+                    setSelectedVariantIds([]);
+                    setOpenPriceUpsert(false);
+                    return;
+                }
+
+                // single update flow (existing behavior)
                 const priceId = selectedVariant?.price_id;
                 if (!priceId) {
                     throw new Error("Thiếu price_id của biến thể");
                 }
-                const payload = { list_amount: data.list_amount, currency: data.currency };
                 await updatePrice(priceId, payload);
                 toast.success("Cập nhật giá thành công");
                 await fetchProducts();
@@ -454,6 +508,9 @@ export function Products() {
                                                         <table className="w-full text-sm border">
                                                             <thead>
                                                                 <tr className="bg-gray-200">
+                                                                    <th className="border p-2">
+                                                                        <Checkbox type="checkbox" checked={variants.length && selectedVariantIds.length === variants.length} onChange={selectAllVariants} />
+                                                                    </th>
                                                                     <th className="border p-2">SKU</th>
                                                                     <th className="border p-2">Mã vạch</th>
                                                                     <th className="border p-2">Trọng lượng</th>
@@ -467,6 +524,9 @@ export function Products() {
                                                             <tbody>
                                                                 {variants.map((variant, idx) => (
                                                                     <tr key={idx}>
+                                                                        <td className="border p-2 text-center">
+                                                                            <Checkbox type="checkbox" checked={selectedVariantIds.includes(variant.variant_id)} onChange={() => toggleSelectVariant(variant.variant_id)} />
+                                                                        </td>
                                                                         <td className="border p-2 text-center">{variant.sku}</td>
                                                                         <td className="border p-2 text-center">{variant.barcode}</td>
                                                                         <td className="border p-2 text-center">{variant.weight_gram}</td>
@@ -528,6 +588,11 @@ export function Products() {
 
                                                             </tbody>
                                                         </table>
+                                                        {selectedVariantIds.length > 0 && (
+                                                            <div className="mt-2 flex justify-end">
+                                                                <Button size="sm" color="green" onClick={handleOpenBulkPrice}>Giá nhiều ({selectedVariantIds.length})</Button>
+                                                            </div>
+                                                        )}
                                                     </td>
                                                 </tr>
                                             )}

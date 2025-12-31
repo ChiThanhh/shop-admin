@@ -6,8 +6,10 @@ import {
   ServerStackIcon,
   RectangleStackIcon,
 } from "@heroicons/react/24/solid";
-import { Home, Profile, Tables, Notifications, Users, Roles, Categories, Brands, Colors, Sizes, Attributes, Products, Inventory, Warehouses, Prices, Sliders } from "@/pages/dashboard";
+import { Home, Profile, Tables, Notifications, Users, Roles, Categories, Brands, Colors, Sizes, Attributes, Products, Inventory, Warehouses, Prices, Sliders, Orders } from "@/pages/dashboard";
 import { SignIn, SignUp } from "@/pages/auth";
+import Discounts from "./pages/dashboard/product-manager/discount";
+import { Reviews } from "./pages/dashboard/config/review";
 
 const icon = {
   className: "w-5 h-5 text-inherit",
@@ -55,6 +57,12 @@ export const routes = [
       },
       {
         icon: <ServerStackIcon {...icon} />,
+        name: "Chương trình giảm giá",
+        path: "/discount",
+        element: <Discounts />,
+      },
+      {
+        icon: <ServerStackIcon {...icon} />,
         name: "Thương hiệu",
         path: "/brand",
         element: <Brands />,
@@ -83,6 +91,18 @@ export const routes = [
         path: "/attribute",
         element: <Attributes />,
       },
+    ],
+  },
+  {
+    title: "Quản lý đơn hàng",
+    layout: "dashboard",
+    pages: [
+      {
+        icon: <ServerStackIcon {...icon} />,
+        name: "Quản lý đơn hàng",
+        path: "/order",
+        element: <Orders />,
+      }
     ],
   },
   {
@@ -130,6 +150,12 @@ export const routes = [
         name: "Slider",
         path: "/slider",
         element: <Sliders />,
+      },
+      {
+        icon: <ServerStackIcon {...icon} />,
+        name: "Review",
+        path: "/review",
+        element: <Reviews />,
       },
 
     ],

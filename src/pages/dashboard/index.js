@@ -13,8 +13,13 @@ export * from "@/pages/dashboard/product-manager/color";
 export * from "@/pages/dashboard/product-manager/attribute";
 export * from "@/pages/dashboard/product-manager/product";
 export * from "@/pages/dashboard/product-manager/price";
+export * from "@/pages/dashboard/product-manager/discount";
 //
 export * from "@/pages/dashboard/product-inventory/inventory";
 export * from "@/pages/dashboard/product-inventory/warehouse";
 //
 export * from "@/pages/dashboard/config/slider";
+export * from "@/pages/dashboard/config/review";
+//
+export * from "@/pages/dashboard/order-manager/order";
+

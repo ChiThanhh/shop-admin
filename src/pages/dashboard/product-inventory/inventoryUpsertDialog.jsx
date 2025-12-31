@@ -9,25 +9,27 @@ import {
   Typography,
 } from "@material-tailwind/react";
 
-export function InventoryUpsertDialog({ open, onClose, onSubmit, initialData }) {
-  const [formData, setFormData] = useState({
-
-    available_qty: "",
-    reserved_qty: "",
-
-  });
+export function InventoryUpsertDialog({ open, onClose, onSubmit, initialData = [] }) {
+  const [formData, setFormData] = useState([]);
 
   useEffect(() => {
-    if (initialData) {
-      setFormData(initialData);
+    if (initialData.length > 0) {
+      setFormData(initialData.map(item => ({
+        ...item,
+        available_qty: item.available_qty || 0,
+        reserved_qty: item.reserved_qty || 0
+      })));
     } else {
-      setFormData({ warehouse: "", variant: "", available_qty: "", reserved_qty: "", product: "" });
+      setFormData([]);
     }
   }, [initialData]);
 
-  const handleChange = (e) => {
-    const { name, value } = e.target;
-    setFormData((prev) => ({ ...prev, [name]: value }));
+  const handleChange = (index, name, value) => {
+    setFormData(prev => {
+      const newData = [...prev];
+      newData[index][name] = value;
+      return newData;
+    });
   };
 
   const handleSubmit = () => {
@@ -36,83 +38,40 @@ export function InventoryUpsertDialog({ open, onClose, onSubmit, initialData }) 
   };
 
   return (
-    <Dialog open={open} handler={onClose}>
-      <DialogHeader className="text-lg">
-        Nhập số lượng kho
-      </DialogHeader>
-      <DialogBody divider className="flex flex-col gap-4">
-        <div>
-          <Typography variant="small" color="blue-gray" className="mb-2 font-medium">
-            Tên kho
-          </Typography>
-          <Input
-            name="warehouse"
-            label="Nhập tên kho"
-            disabled
-            value={formData.warehouse?.name}
-            onChange={handleChange}
-
-          />
-        </div>
-        <div>
-          <Typography variant="small" color="blue-gray" className="mb-2 font-medium">
-            Sản phẩm
-          </Typography>
-          <Input
-            name="product"
-            label="Nhập sản phẩm"
-            value={formData.product?.name}
-            onChange={handleChange}
-            disabled
-
-          />
-        </div>
-        <div>
-          <Typography variant="small" color="blue-gray" className="mb-2 font-medium">
-            Biến thể
-          </Typography>
-          <Input
-            name="variant"
-            label="Nhập biến thể"
-            value={formData.variant?.sku}
-            onChange={handleChange}
-            disabled
-
-          />
-        </div>
-        <div>
-          <Typography variant="small" color="blue-gray" className="mb-2 font-medium">
-            Số lượng
-          </Typography>
-          <Input
-            name="available_qty"
-            label="Nhập số lượng có sẵn"
-            type="number"
-            value={formData.available_qty}
-            onChange={handleChange}
-          />
-        </div>
-        <div>
-          <Typography variant="small" color="blue-gray" className="mb-2 font-medium">
-            Số lượng đã đặt
-          </Typography>
-          <Input
-            name="reserved_qty"
-            label="Nhập số lượng đã đặt"
-            type="number"
-            value={formData.reserved_qty}
-            onChange={handleChange}
-          />
-        </div>
+    <Dialog open={open} handler={onClose} size="lg">
+      <DialogHeader>Nhập số lượng cho nhiều sản phẩm</DialogHeader>
+      <DialogBody divider className="flex flex-col gap-4 max-h-[80vh] overflow-y-auto">
+        {formData.map((item, index) => (
+          <div key={index} className="border p-3 rounded-lg">
+            <Typography variant="small" className="font-bold">
+              {item.product?.name} - {item.variant?.sku} ({item.warehouse?.name})
+            </Typography>
+            <div className="mt-2 flex gap-4">
+              <Input
+                type="number"
+                label="Số lượng có sẵn"
+                value={item.available_qty}
+                onChange={(e) => handleChange(index, "available_qty", e.target.value)}
+              />
+              <Input
+                type="number"
+                label="Số lượng đã đặt"
+                value={item.reserved_qty}
+                onChange={(e) => handleChange(index, "reserved_qty", e.target.value)}
+              />
+            </div>
+          </div>
+        ))}
       </DialogBody>
       <DialogFooter>
-        <Button variant="text" color="red" onClick={onClose} className="mr-1">
+        <Button variant="text" color="red" onClick={onClose}>
           Hủy
         </Button>
         <Button variant="gradient" color="green" onClick={handleSubmit}>
-          Nhập
+          Nhập tất cả
         </Button>
       </DialogFooter>
     </Dialog>
   );
 }
+
